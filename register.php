@@ -2,23 +2,52 @@
 session_start();
 include 'includes/db.php';
 
+function isPasswordStrong($password) {
+    if (strlen($password) < 8) {
+        return "Het wachtwoord moet minimaal 8 tekens lang zijn";
+    }
+    
+    if (!preg_match('/[A-Z]/', $password)) {
+        return "Het wachtwoord moet minimaal één hoofdletter bevatten";
+    }
+
+    if (!preg_match('/[a-z]/', $password)) {
+        return "Het wachtwoord moet minimaal één kleine letter bevatten";
+    }
+
+    if (!preg_match('/\d/', $password)) {
+        return "Het wachtwoord moet minimaal één cijfer bevatten";
+    }
+
+    if (!preg_match('/[\W_]/', $password)) {
+        return "Het wachtwoord moet minimaal één speciaal teken bevatten";
+    }
+    
+    return true;
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username = $_POST['username'];
     $password = $_POST['password'];
     $passwordcheck = $_POST['passwordcheck'];
-
-    if ($password == $passwordcheck) {
+    $passwordCheckResult = isPasswordStrong($password);
+    
+    
+        if ($password !== $passwordcheck) {
+            $error = "De wachtwoorden komen niet overeen";
+        } elseif ($passwordCheckResult === true) {
         $stmt = $pdo->prepare("SELECT * FROM user WHERE username = ?");
         $stmt->execute([$username]);
         if ($stmt->rowCount() == 0) {
             $stmt = $pdo->prepare("INSERT INTO user (username, password, balance, isAdmin) VALUES (?, ?, 100, 0)");
-            $stmt->execute([$username, $password]);
+            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $stmt->execute([$username, $hashedPassword]);
             $success = "Je account is aangemaakt, je kunt nu inloggen";
-        } else {
+                } else {
             $error = "Deze gebruikersnaam is al in gebruik";
         }
     } else {
-        $error = "De wachtwoorden komen niet overeen";
+        $error = $passwordCheckResult;
     }
 }
 
@@ -61,6 +90,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <div class="mb-6">
                 <label for="password" class="block text-sm font-medium text-gray-700">Wachtwoord:</label>
                 <input type="password" id="password" name="password" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                <p class="text-xs text-gray-500 mt-2">
+                    Het wachtwoord moet minimaal 8 tekens bevatten, met minstens één hoofdletter, één kleine letter, één cijfer en één speciaal teken.
+                </p>
             </div>
             <div class="mb-6">
                 <label for="passwordcheck" class="block text-sm font-medium text-gray-700">Herhaal wachtwoord:</label>
