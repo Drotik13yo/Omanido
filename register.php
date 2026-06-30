@@ -40,8 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt->execute([$username]);
         if ($stmt->rowCount() == 0) {
             $stmt = $pdo->prepare("INSERT INTO user (username, password, balance, isAdmin) VALUES (?, ?, 100, 0)");
-            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-            $stmt->execute([$username, $hashedPassword]);
+            $stmt->execute([$username, $password]);
             $success = "Je account is aangemaakt, je kunt nu inloggen";
                 } else {
             $error = "Deze gebruikersnaam is al in gebruik";
